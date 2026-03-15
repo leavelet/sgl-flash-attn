@@ -132,13 +132,15 @@ void run_flash_fwd(Flash_fwd_params &params, cudaStream_t stream) {
         params.seqused_q, params.seqused_k,
         params.leftpad_k, params.seqlens_rotary,
         static_cast<ElementSink const*>(params.sink_ptr),
-        // Sparse Mask for Masked MHA (topk-based sparse attention)
-        params.sparse_mask_fine,
-        params.sparse_mask_max_k_blocks,
-        params.sparse_mask_fine_q_stride,
-        params.sparse_mask_fine_k_stride,
-        params.total_q
     };
+    // Sparse Mask for Masked MHA (topk-based sparse attention), SM90 only
+    if constexpr (Arch >= 90) {
+        mainloop_args.sparse_mask_fine = params.sparse_mask_fine;
+        mainloop_args.sparse_mask_max_k_blocks = params.sparse_mask_max_k_blocks;
+        mainloop_args.sparse_mask_fine_q_stride = params.sparse_mask_fine_q_stride;
+        mainloop_args.sparse_mask_fine_k_stride = params.sparse_mask_fine_k_stride;
+        mainloop_args.total_q = params.total_q;
+    }
     typename CollectiveEpilogue::Arguments epilogue_args {
         static_cast<ElementOut*>(params.o_ptr),
         {seqlen_q, params.dv, params.h, batch_q, params.num_splits},  // shape_O
